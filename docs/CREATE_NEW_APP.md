@@ -1,115 +1,164 @@
-# Créer une nouvelle app depuis PWA App Template
+# Créer une application
 
-`PWA App Template` est un template GitHub pour démarrer rapidement une application PWA mobile-first avec auth, gestion utilisateurs, page DEV, Host API et mise à jour Docker Compose déjà câblées.
+## 1. Initialiser
 
-## 1. Créer le dépôt
+Après **Use this template** et le clonage de votre dépôt :
 
-1. Sur GitHub, ouvrez le dépôt `Maxymou/PWA-App-Template`.
-2. Cliquez sur **Use this template**.
-3. Choisissez le nom du nouveau dépôt.
-4. Le nouveau dépôt est indépendant: il a son propre historique futur, ses issues, ses secrets, ses branches et ses déploiements.
+```bash
+npm ci
+npm run init
+```
 
-## 2. Personnaliser l'identité versionnée
+Le script demande le nom, l'identifiant technique, le nom court, la description et la couleur. Il met à jour `app.config.json`, les noms des paquets et des conteneurs, puis génère les icônes. Sans question :
 
-L'identité non secrète de l'application est dans `frontend/app.config.js`, réexportée par `frontend/src/config/appConfig.js` pour le frontend React.
+```bash
+npm run init -- --yes --name "Papoto" --id papoto --color "#7c3aed"
+```
 
-Modifiez ce fichier dans le nouveau dépôt pour changer:
+Il refuse de s'exécuter sur une application déjà initialisée, et les mises à jour ne l'appellent jamais. Relisez, puis committez.
 
-- l'identifiant applicatif (`appId`);
-- le nom affiché (`appName`, `appTitle`, `shortName`);
-- la description;
-- les couleurs PWA (`themeColor`, `backgroundColor`, `accentColor`);
-- le port par défaut documenté (`defaultPort`).
+**Trois niveaux de réglage, sans doublon :**
 
-Exemple pour une app appelée `PAPOTO`:
+| Où                                 | Quoi                              | Qui            |
+| ---------------------------------- | --------------------------------- | -------------- |
+| `app.config.json` (versionné)      | Identité par défaut               | Développeur    |
+| Page Personnalisation (base)       | Nom, textes, couleur, logo, icône | Administrateur |
+| `.env` (serveur, jamais versionné) | Port, adresse publique, secrets   | Exploitant     |
 
-```js
-export const appConfig = {
-  appId: 'papoto',
-  appName: 'PAPOTO',
-  appTitle: 'PAPOTO',
-  appDescription: 'Application PAPOTO pour suivre les données métier de l’équipe.',
-  shortName: 'PAPOTO',
-  themeColor: '#111827',
-  backgroundColor: '#111827',
-  accentColor: '#38BDF8',
-  defaultPort: 3000,
+Pour vos propres icônes par défaut, remplacez les fichiers de `frontend/public/icons/` en gardant leurs noms et leurs tailles.
+
+## 2. Ajouter un module
+
+Un module, c'est deux fichiers déclarés chacun sur une ligne. Le module `notes` sert de modèle : copiez-le, ou retirez-le. Exemple avec « tâches ».
+
+### Backend
+
+`backend/src/modules/tasks/tasks.module.ts` :
+
+```ts
+import crypto from 'node:crypto';
+import { Router } from 'express';
+import { z } from 'zod';
+import type { BackendModule } from '../../context.ts';
+import { parseInput, trimmed } from '../../lib/validate.ts';
+import { currentUser } from '../../middleware/auth.ts';
+
+const taskSchema = z.strictObject({ title: trimmed(120).min(1, 'Titre requis.') });
+
+export const tasksModule: BackendModule = {
+  id: 'tasks', // Routes sous /api/tasks, session exigée d'office.
+  migrations: [
+    {
+      id: 'tasks/001-initial',
+      sql: `CREATE TABLE tasks (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        title TEXT NOT NULL
+      ) STRICT;`,
+    },
+  ],
+  createRouter({ db }) {
+    const router = Router();
+    router.get('/', (req, res) => {
+      res.json({ tasks: db.all('SELECT id, title FROM tasks WHERE user_id = ?', currentUser(req).id) });
+    });
+    router.post('/', (req, res) => {
+      const { title } = parseInput(taskSchema, req.body);
+      const id = crypto.randomUUID();
+      db.run('INSERT INTO tasks (id, user_id, title) VALUES (?, ?, ?)', id, currentUser(req).id, title);
+      res.status(201).json({ task: { id, title } });
+    });
+    return router;
+  },
 };
-
-export default appConfig;
 ```
 
-Cette configuration est volontairement versionnée: elle peut être relue, revue en PR et partagée avec l'équipe.
+Puis dans `backend/src/modules/index.ts` :
 
-## 3. Configurer le serveur avec `.env`
+```ts
+export const businessModules: BackendModule[] = [notesModule, tasksModule];
+```
 
-Copiez `.env.example` vers `.env` sur le serveur ou dans votre environnement local:
+### Frontend
+
+`frontend/src/features/tasks/tasks.module.ts` :
+
+```ts
+import { ListChecks } from 'lucide-react';
+import type { FrontendModule } from '../modules.ts';
+
+export const tasksModule: FrontendModule = {
+  id: 'tasks',
+  path: '/tasks',
+  label: 'Tâches',
+  description: 'Ce qui reste à faire.',
+  icon: ListChecks,
+  load: () => import('./TasksPage.tsx'),
+};
+```
+
+`frontend/src/features/tasks/TasksPage.tsx` :
+
+```tsx
+import { api } from '../../lib/api.ts';
+import { useResource } from '../../lib/hooks.ts';
+import { Card, Page, Resource } from '../../ui/index.ts';
+
+type Task = { id: string; title: string };
+const loadTasks = () => api.get<{ tasks: Task[] }>('/tasks').then(({ tasks }) => tasks);
+
+export default function TasksPage() {
+  const tasks = useResource(loadTasks);
+  return (
+    <Page title="Tâches">
+      <Resource resource={tasks}>
+        {(items) => (
+          <Card>
+            <ul>
+              {items.map((task) => (
+                <li key={task.id}>{task.title}</li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </Resource>
+    </Page>
+  );
+}
+```
+
+Ajoutez `tasksModule` à la liste de `frontend/src/features/modules.ts`. La route, le menu, la barre mobile et la carte d'accueil suivent. `Resource` gère le chargement, l'erreur et le hors-ligne.
+
+### Règles à tenir
+
+- Validez chaque entrée avec un schéma strict, et passez les valeurs en paramètres SQL.
+- Filtrez chaque requête sur `user_id` : un utilisateur ne doit pas pouvoir deviner l'existence des données d'un autre.
+- Route réservée aux administrateurs : `router.use(requireAdmin)`. Action sensible : ajoutez `requireElevation`, l'interface demandera le mot de passe toute seule.
+- Ne modifiez jamais une migration publiée, ajoutez-en une.
+- `adminOnly: true` côté frontend masque la page mais ne protège rien : la protection est dans l'API.
+
+### Retirer le module d'exemple
+
+Supprimez `notesModule` des deux listes, les deux dossiers `notes/`, et les tests qui s'en servent (`backend/test`, `frontend/test`, `e2e`). La table `notes` d'une base existante est conservée.
+
+## 3. Appeler une API externe
+
+Le backend n'a pas accès à Internet par défaut. Dans `docker-compose.yml`, donnez-lui `networks: [internal, public]`. Appelez toujours l'API depuis le backend, avec sa clé dans `.env` : la politique de sécurité du navigateur interdit les appels vers d'autres sites.
+
+## 4. Suivre les évolutions du template
+
+Un dépôt issu de **Use this template** n'a pas d'historique commun avec lui. La première fois :
 
 ```bash
-cp .env.example .env
-nano .env
+git remote add template https://github.com/Maxymou/PWA-App-Template.git
 ```
-
-`.env` reste local et ne doit jamais être versionné. Il contient les secrets, tokens, ports réels, noms de conteneurs et chemins serveur.
-
-Variables à adapter en priorité:
-
-```env
-APP_PORT=3000
-APP_VERSION=0.1.0
-DOCKER_PROJECT_NAME=papoto
-FRONTEND_CONTAINER=papoto-frontend
-BACKEND_CONTAINER=papoto-backend
-APP_WORKDIR=/opt/PAPOTO
-SESSION_COOKIE_NAME=papoto_session
-SESSION_SECRET=mettre-un-secret-long-et-aléatoire
-DEV_ADMIN_TOKEN=mettre-un-token-admin-long-et-aléatoire
-DEV_ALLOWED_TOKEN=mettre-un-token-host-long-et-aléatoire
-ADMIN_USERNAME=admin
-ADMIN_PASSWORD=changer-ce-mot-de-passe
-ADMIN_DISPLAY_NAME=Administrateur
-```
-
-## 4. Lancer l'application
 
 ```bash
-docker compose up -d --build
-docker compose ps
-curl http://localhost:${APP_PORT:-3000}/health
+git fetch template main
 ```
 
-Le port 3000 reste le port par défaut si `APP_PORT` n'est pas défini.
+```bash
+git merge --allow-unrelated-histories template/main
+```
 
-## 5. Mise à jour depuis la page DEV
-
-`scripts/update.sh` conserve `.env`, les volumes Docker, les utilisateurs et les sessions persistés. Il fait une mise à jour Git puis relance Docker Compose.
-
-Important:
-
-- `scripts/update.sh` ne lance aucun script d'initialisation;
-- il ne redemande jamais les informations de création de l'app;
-- la configuration propre à l'app doit rester dans `.env`, `frontend/app.config.js` et les volumes Docker.
-
-## 6. Développer la nouvelle app
-
-Après création du dépôt, vous pouvez ajouter progressivement vos besoins métier:
-
-- schéma SQL et service de base de données dans Docker Compose;
-- service FastAPI ou autre API métier;
-- routes backend supplémentaires;
-- pages React métier;
-- calculs, imports, exports et traitements spécifiques.
-
-Le template n'ajoute volontairement ni SQL ni FastAPI par défaut.
-
-## 7. Zones à modifier avec prudence
-
-Évitez de modifier ces zones sauf besoin clair, car elles garantissent le socle de maintenance:
-
-- authentification et sessions;
-- routes admin et gestion utilisateurs;
-- page `DEV`;
-- Host API (`host-tools/dev-host-api.js`);
-- `scripts/update.sh`.
-
-Si vous les modifiez, testez le login, le mode admin, la gestion utilisateurs, la page DEV, les statuts backend/Host API et les boutons update/restart/logs.
+Résolvez les conflits (gardez votre `app.config.json`), lancez `npm run check`, puis poussez. Les fusions suivantes n'ont plus besoin de `--allow-unrelated-histories`. Sur vos serveurs, `update.sh` suit **votre** dépôt, jamais celui du template.

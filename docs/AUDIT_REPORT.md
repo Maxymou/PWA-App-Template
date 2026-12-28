@@ -109,3 +109,34 @@ Procédure : [MIGRATION_V2.md](MIGRATION_V2.md).
 4. **PWA** : P-01 à P-07.
 5. **Architecture, design system, écrans**.
 6. **Initialisation, module d'exemple, tests, CI, documentation**.
+
+## 9. Suivi en V2
+
+État après réalisation. « Test » : comportement couvert par un test automatique. « Docker » : vérifié à la main sur de vrais conteneurs.
+
+| ID          | État    | Correction                                                                                                               | Vérification                                                            |
+| ----------- | ------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| S-01        | Corrigé | Transactions SQLite, une erreur métier n'affecte plus les autres requêtes                                                | Test                                                                    |
+| S-02        | Corrigé | Mot de passe aléatoire ; démarrage refusé en production s'il est faible ; un compte V1 resté sur `admin` doit le changer | Test, Docker                                                            |
+| S-03        | Corrigé | Socket Unix `0660`, compte dédié, service durci et facultatif. Risque résiduel : l'accès à Docker équivaut à `root`      | Test (API). Unité systemd contrôlée par `systemd-analyze`, pas exécutée |
+| S-04        | Corrigé | `TRUSTED_PROXY` explicite, limites par adresse et par compte                                                             | Test, Docker                                                            |
+| S-05        | Corrigé | Images réencodées en PNG, SVG refusé, CSP stricte                                                                        | Test                                                                    |
+| S-06        | Corrigé | Hachage leurre si le compte n'existe pas                                                                                 | Test                                                                    |
+| S-07        | Corrigé | `scrypt` asynchrone et limité, compteurs bornés, limite globale                                                          | Test                                                                    |
+| S-08        | Corrigé | Jeton supprimé, mot de passe redemandé pour 10 minutes                                                                   | Test                                                                    |
+| S-09        | Corrigé | Comparaison d'empreintes à temps constant                                                                                | Lecture                                                                 |
+| S-10        | Corrigé | Environnement filtré, secrets masqués, sortie bornée                                                                     | Test                                                                    |
+| S-11        | Corrigé | En-têtes sur toutes les réponses                                                                                         | Test, Docker                                                            |
+| S-12        | Corrigé | `Secure` et `__Host-` automatiques en HTTPS                                                                              | Test, Docker                                                            |
+| S-13        | Corrigé | Non-root, lecture seule, aucune capacité                                                                                 | Docker                                                                  |
+| S-14        | Corrigé | Changement par l'utilisateur, imposé après réinitialisation, 12 caractères                                               | Test                                                                    |
+| S-15        | Corrigé | `.gitignore`, gitleaks en CI                                                                                             | Exécuté                                                                 |
+| S-16        | Corrigé | `npm audit` : 0 vulnérabilité                                                                                            | Exécuté                                                                 |
+| S-17 à S-20 | Corrigé | Base en `600`, cookie malformé ignoré, URL d'image non modifiable, anciennes images supprimées                           | Test                                                                    |
+| P-01 à P-05 | Corrigé | Icônes PNG et maskable, `sw.js` jamais mis en cache, mise à jour consentie, écran hors connexion                         | Test                                                                    |
+| P-06, P-07  | Corrigé | Zoom libre, dialogues natifs, orientation libre, icône iOS en PNG                                                        | Test. Rendu sur iPhone réel **non vérifié**                             |
+| D-01 à D-07 | Corrigé | `update.sh` réécrit, versions verrouillées, `.env.example`                                                               | Test, Docker                                                            |
+
+Trouvés et corrigés pendant la V2 : `Origin: null` accepté par l'anti-CSRF sans `PUBLIC_URL` ; version plantant juste après son démarrage déclarée saine par la mise à jour ; image Nginx initialement retenue avec quatre failles critiques.
+
+**Restant connu (28 décembre 2026)** : trois failles élevées de `busybox` dans les images Alpine, corrigées en amont mais pas encore dans les images de base publiées. Elles visent le client FTP de `wget`, un serveur HTTP et l'analyse de scripts shell, que l'application n'expose pas. La reconstruction avec une image de base plus récente les corrigera.
