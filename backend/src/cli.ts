@@ -10,7 +10,8 @@ import { createLogger } from './lib/logger.ts';
 /** Outils d'exploitation, lancés avec « docker compose exec backend node src/cli.ts … ». */
 const [command, argument] = process.argv.slice(2);
 const config = loadConfig(process.env);
-const db = openDatabase(config.paths.database);
+// « verify » examine une copie : la base active ne doit pas être créée ni ouverte pour cela.
+const db = openDatabase(command === 'verify' && argument ? argument : config.paths.database);
 
 try {
   switch (command) {
@@ -19,6 +20,12 @@ try {
       fs.mkdirSync(path.dirname(argument), { recursive: true, mode: 0o700 });
       fs.rmSync(argument, { force: true });
       db.snapshot(argument);
+      break;
+    }
+    case 'verify': {
+      const result = db.get<{ integrity_check: string }>('PRAGMA integrity_check')?.integrity_check;
+      if (result !== 'ok') throw new Error(`Base endommagée : ${result}`);
+      if (appliedMigrations(db).length === 0) throw new Error("Cette base ne provient pas de l'application.");
       break;
     }
     case 'schema':
@@ -34,7 +41,7 @@ try {
       break;
     }
     default:
-      throw new Error('Commandes : snapshot <fichier> | schema | reset-password <identifiant>');
+      throw new Error('Commandes : snapshot <fichier> | verify <fichier> | schema | reset-password <identifiant>');
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

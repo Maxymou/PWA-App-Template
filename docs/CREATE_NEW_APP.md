@@ -33,7 +33,7 @@ export const appConfig = {
   themeColor: '#111827',
   backgroundColor: '#111827',
   accentColor: '#38BDF8',
-  defaultPort: 3000
+  defaultPort: 3000,
 };
 
 export default appConfig;

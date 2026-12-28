@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import { Router } from 'express';
 import { z } from 'zod';
 import { appVersion } from '../../config/app-identity.ts';
@@ -16,23 +15,16 @@ const logsQuery = z.strictObject({
   lines: z.coerce.number().int().min(10).max(1000).default(200),
 });
 
-const fileSize = (file: string) => {
-  try {
-    return fs.statSync(file).size;
-  } catch {
-    return 0;
-  }
-};
-
 export function createMaintenanceRouter({ config, db, logger }: AppContext) {
   const router = Router();
   const host = createHostClient(config);
   router.use(requireAdmin);
 
   router.get('/status', async (_req, res) => {
-    const counts = db.get<{ users: number; sessions: number }>(
-      'SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM sessions) AS sessions',
-    );
+    const database = db.get(`
+      SELECT (SELECT COUNT(*) FROM users) AS users,
+             (SELECT COUNT(*) FROM sessions) AS sessions,
+             (SELECT page_count * page_size FROM pragma_page_count(), pragma_page_size()) AS sizeBytes`);
     const hostStatus = host.enabled
       ? await host.call('GET', '/status').then(
           (details) => ({ state: 'ok', details }),
@@ -51,7 +43,7 @@ export function createMaintenanceRouter({ config, db, logger }: AppContext) {
         uptimeSeconds: Math.round(process.uptime()),
         memoryBytes: process.memoryUsage().rss,
       },
-      database: { sizeBytes: fileSize(config.paths.database), ...counts },
+      database,
       host: hostStatus,
     });
   });

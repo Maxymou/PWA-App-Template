@@ -46,7 +46,7 @@ export const appConfig = {
   themeColor: '#020617',
   backgroundColor: '#020617',
   accentColor: '#A3E635',
-  defaultPort: 3000
+  defaultPort: 3000,
 };
 ```
 
@@ -113,29 +113,29 @@ curl -H "x-dev-host-token: $DEV_ALLOWED_TOKEN" http://127.0.0.1:4878/status
 
 ## Variables d'environnement
 
-| Variable | Rôle |
-| --- | --- |
-| `APP_PORT` | Port HTTP exposé par le frontend Nginx. Défaut: `3000`. |
-| `APP_VERSION` | Version affichée dans la page DEV et injectée au build. |
-| `DOCKER_PROJECT_NAME` | Nom de projet Docker Compose. |
-| `FRONTEND_CONTAINER` | Nom du conteneur frontend. |
-| `BACKEND_CONTAINER` | Nom du conteneur backend. |
-| `APP_WORKDIR` | Répertoire de travail contenant `docker-compose.yml` pour la Host API. |
-| `DEV_ADMIN_TOKEN` | Token saisi dans l'interface DEV, validé par le backend. |
-| `DEV_ALLOWED_TOKEN` | Token interne backend → Host API, jamais affiché côté frontend. |
-| `DEV_HOST_API_URL` | URL de la Host API vue depuis le conteneur backend. |
-| `DEV_REQUEST_TIMEOUT_MS` | Timeout des requêtes backend vers la Host API. |
-| `USER_DATA_PATH` | Chemin du fichier JSON persistant des utilisateurs et sessions, `/data/users.json` dans Docker. |
-| `SESSION_SECRET` | Secret long utilisé pour signer le cookie de session. À changer impérativement. |
-| `SESSION_TTL_HOURS` | Durée de validité d'une session applicative. |
-| `SESSION_COOKIE_NAME` | Nom du cookie de session. |
-| `COOKIE_SECURE` | Mettre `true` derrière HTTPS pour ajouter l'attribut `Secure` au cookie. |
-| `ADMIN_USERNAME` | Identifiant du premier admin créé uniquement si la base utilisateurs est vide. |
-| `ADMIN_PASSWORD` | Mot de passe initial du premier admin. À changer après le premier login. |
-| `ADMIN_DISPLAY_NAME` | Nom affiché du premier admin. |
-| `HOST_API_PORT` | Port d'écoute de la Host API. |
-| `HOST_COMMAND_TIMEOUT_MS` | Timeout des commandes lancées par la Host API. |
-| `PWA_TEST_LAB_WORKDIR` | Ancien fallback encore accepté par compatibilité. Préférer `APP_WORKDIR`. |
+| Variable                  | Rôle                                                                                            |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| `APP_PORT`                | Port HTTP exposé par le frontend Nginx. Défaut: `3000`.                                         |
+| `APP_VERSION`             | Version affichée dans la page DEV et injectée au build.                                         |
+| `DOCKER_PROJECT_NAME`     | Nom de projet Docker Compose.                                                                   |
+| `FRONTEND_CONTAINER`      | Nom du conteneur frontend.                                                                      |
+| `BACKEND_CONTAINER`       | Nom du conteneur backend.                                                                       |
+| `APP_WORKDIR`             | Répertoire de travail contenant `docker-compose.yml` pour la Host API.                          |
+| `DEV_ADMIN_TOKEN`         | Token saisi dans l'interface DEV, validé par le backend.                                        |
+| `DEV_ALLOWED_TOKEN`       | Token interne backend → Host API, jamais affiché côté frontend.                                 |
+| `DEV_HOST_API_URL`        | URL de la Host API vue depuis le conteneur backend.                                             |
+| `DEV_REQUEST_TIMEOUT_MS`  | Timeout des requêtes backend vers la Host API.                                                  |
+| `USER_DATA_PATH`          | Chemin du fichier JSON persistant des utilisateurs et sessions, `/data/users.json` dans Docker. |
+| `SESSION_SECRET`          | Secret long utilisé pour signer le cookie de session. À changer impérativement.                 |
+| `SESSION_TTL_HOURS`       | Durée de validité d'une session applicative.                                                    |
+| `SESSION_COOKIE_NAME`     | Nom du cookie de session.                                                                       |
+| `COOKIE_SECURE`           | Mettre `true` derrière HTTPS pour ajouter l'attribut `Secure` au cookie.                        |
+| `ADMIN_USERNAME`          | Identifiant du premier admin créé uniquement si la base utilisateurs est vide.                  |
+| `ADMIN_PASSWORD`          | Mot de passe initial du premier admin. À changer après le premier login.                        |
+| `ADMIN_DISPLAY_NAME`      | Nom affiché du premier admin.                                                                   |
+| `HOST_API_PORT`           | Port d'écoute de la Host API.                                                                   |
+| `HOST_COMMAND_TIMEOUT_MS` | Timeout des commandes lancées par la Host API.                                                  |
+| `PWA_TEST_LAB_WORKDIR`    | Ancien fallback encore accepté par compatibilité. Préférer `APP_WORKDIR`.                       |
 
 ## Sécurité
 

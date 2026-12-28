@@ -1,15 +1,11 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
-import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import path from 'node:path';
 
 const port = Number(process.env.HOST_API_PORT || 4878);
-const workdir = path.resolve(
-  process.env.APP_WORKDIR ||
-  process.env.PWA_TEST_LAB_WORKDIR ||
-  process.cwd()
-);
+const workdir = path.resolve(process.env.APP_WORKDIR || process.env.PWA_TEST_LAB_WORKDIR || process.cwd());
 const token = process.env.DEV_ALLOWED_TOKEN || '';
 const timeoutMs = Number(process.env.HOST_COMMAND_TIMEOUT_MS || 180000);
 let lastError = null;
@@ -58,7 +54,7 @@ const runCommand = (command, args, options = {}) =>
       cwd: workdir,
       env: process.env,
       shell: false,
-      windowsHide: true
+      windowsHide: true,
     });
     let stdout = '';
     let stderr = '';
@@ -76,11 +72,23 @@ const runCommand = (command, args, options = {}) =>
     child.on('error', (error) => {
       lastError = error.message;
       clearTimeout(timer);
-      resolve({ stdout, stderr: `${stderr}\n${error.message}`.trim(), exitCode: 1, durationMs: Date.now() - started, date: new Date().toISOString() });
+      resolve({
+        stdout,
+        stderr: `${stderr}\n${error.message}`.trim(),
+        exitCode: 1,
+        durationMs: Date.now() - started,
+        date: new Date().toISOString(),
+      });
     });
     child.on('close', (code) => {
       clearTimeout(timer);
-      const result = { stdout, stderr, exitCode: code ?? 1, durationMs: Date.now() - started, date: new Date().toISOString() };
+      const result = {
+        stdout,
+        stderr,
+        exitCode: code ?? 1,
+        durationMs: Date.now() - started,
+        date: new Date().toISOString(),
+      };
       if (result.exitCode !== 0) lastError = stderr || `exitCode ${result.exitCode}`;
       resolve(result);
     });
@@ -106,7 +114,7 @@ const router = async (req, res) => {
         workdir,
         lastError,
         updateStatus: await readUpdateStatus(),
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       });
     }
 

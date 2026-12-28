@@ -26,5 +26,10 @@
     "@biomejs/biome": "2.6.12",
     "@playwright/test": "1.63.0",
     "typescript": "7.1.2"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "15.0.17"
+    }
   }
 }
