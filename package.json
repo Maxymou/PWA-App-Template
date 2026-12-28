@@ -12,6 +12,7 @@
     "frontend"
   ],
   "scripts": {
+    "init": "node scripts/init-app.mjs",
     "dev": "node scripts/dev.mjs",
     "build": "npm run build -w frontend",
     "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend && tsc -p e2e",
