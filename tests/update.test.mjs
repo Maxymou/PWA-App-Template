@@ -89,6 +89,13 @@ describe('update.sh', { concurrency: 4 }, () => {
     assert.equal(app.status().state, 'rolled-back');
   });
 
+  test('revient en arrière quand la nouvelle version plante en boucle', async (t) => {
+    const app = await installedServer(t);
+    app.publish({ CRASH_LOOP: '' });
+    assert.equal((await app.script('update.sh')).code, 3);
+    assert.equal(app.docker('running'), app.initial);
+  });
+
   test('restaure aussi la base si sa structure a changé avant l’échec', async (t) => {
     const app = await installedServer(t);
     app.publish({ BROKEN_START: '', SCHEMA: '2' });

@@ -20,6 +20,9 @@ fi
 if [[ "$(env_get PUBLIC_URL)" == https:* && -z "$(env_get TRUSTED_PROXY)" ]]; then
   problem "TRUSTED_PROXY est vide : tous les visiteurs partageront les mêmes limites de connexion."
 fi
+if [[ "$(env_get COOKIE_SECURE)" == false ]]; then
+  problem "COOKIE_SECURE=false (souvent hérité de la V1) : supprimez cette ligne, la détection est automatique."
+fi
 for name in DEV_ADMIN_TOKEN DEV_ALLOWED_TOKEN DEV_HOST_API_URL SESSION_SECRET; do
   [[ -z "$(env_get "$name")" ]] || problem "$name ne sert plus depuis la V2 : vous pouvez supprimer cette ligne."
 done

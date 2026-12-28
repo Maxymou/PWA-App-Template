@@ -12,6 +12,6 @@ test('le premier administrateur doit remplacer son mot de passe initial', async 
   await page.getByLabel('Confirmez le nouveau').fill(ADMIN_PASSWORD);
   await page.getByRole('button', { name: 'Changer le mot de passe' }).click();
 
-  await expect(page.getByRole('heading', { name: /^Bonjour/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Utilisateurs' })).toBeVisible();
   await page.context().storageState({ path: ADMIN_STATE });
 });

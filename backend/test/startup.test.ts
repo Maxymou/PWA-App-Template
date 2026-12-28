@@ -5,6 +5,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, test } from 'vitest';
 import { bootstrap } from '../src/bootstrap.ts';
+import { appIdentity } from '../src/config/app-identity.ts';
 import { loadConfig } from '../src/config/env.ts';
 import { openDatabase } from '../src/db/database.ts';
 import { createLogger } from '../src/lib/logger.ts';
@@ -129,7 +130,7 @@ describe('reprise des données V1', () => {
       path.join(dir, 'runtime', 'app-config.json'),
       JSON.stringify({
         appName: 'Papoto',
-        shortName: 'PWA Template',
+        shortName: appIdentity.shortName,
         primaryColor: '#2563eb',
         supportEmail: 'aide@papoto.example',
         logoUrl: '/uploads/logo-v1.png',
@@ -182,7 +183,7 @@ describe('reprise des données V1', () => {
     const first = await startApp({ dir });
     await first.context.customization.reset();
     const second = await startApp({ dir });
-    expect(second.context.customization.get().name).toBe('PWA App Template');
+    expect(second.context.customization.get().name).toBe(appIdentity.name);
   });
 
   test('un fichier utilisateurs endommagé bloque le démarrage', async () => {

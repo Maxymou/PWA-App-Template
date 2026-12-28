@@ -13,7 +13,7 @@ HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-180}"
 info() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
 warn() { printf '[%s] ATTENTION : %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
 die() {
-  printf '[%s] ERREUR : %s\n' "$(date +%H:%M:%S)" "$*" >&2
+  printf '[%s] ERREUR : %s\n' "$(date +%H:%M:%S)" "$1" >&2
   exit "${2:-1}"
 }
 

@@ -269,6 +269,12 @@ textarea.input {
   height: 1rem;
 }
 
+@media (max-width: 23rem) {
+  .segmented svg {
+    display: none;
+  }
+}
+
 .segmented input:checked + span {
   border-color: var(--border-control);
   background: var(--surface);

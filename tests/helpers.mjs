@@ -17,6 +17,7 @@ export const fakeEnv = (state) => ({
   ...process.env,
   PATH: `${fakeBin}:${process.env.PATH}`,
   FAKE_DOCKER_STATE: state,
+  STABILITY_DELAY: '0.1',
 });
 
 /** Lance une commande et renvoie toujours son code et ses sorties. */

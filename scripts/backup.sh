@@ -6,6 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 # shellcheck disable=SC2016 # Évalué dans le conteneur, pas ici.
 SNAPSHOT_V2='
+  umask 077
   dir=/data/.snapshot
   trap "rm -rf $dir" EXIT
   rm -rf $dir && mkdir -m 700 $dir

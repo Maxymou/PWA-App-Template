@@ -8,12 +8,14 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 # Extrait à côté des données, contrôle la base, puis seulement remplace.
 # shellcheck disable=SC2016 # Évalué dans le conteneur, pas ici.
 RESTORE='
+  umask 077
   dir=/data/.restore
   trap "rm -rf $dir" EXIT
   rm -rf $dir && mkdir -m 700 $dir
   tar -C $dir -xzf -
   node src/cli.ts verify $dir/app.db
   rm -f /data/app.db-wal /data/app.db-shm
+  chmod 600 $dir/app.db
   mv $dir/app.db /data/app.db
   rm -rf /app/runtime/branding
   if [ -d $dir/branding ]; then cp -r $dir/branding /app/runtime/branding; fi'

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, readFileSync, statSync, symlinkSync } from 'node:fs';
+import { cpSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 import { projectRoot, run, tempDir } from './helpers.mjs';
@@ -13,9 +13,17 @@ const COPIED = [
   'scripts',
 ];
 
+const IDENTIFIED = [...COPIED.filter((name) => name !== 'scripts'), 'scripts/lib.sh'];
+
 function templateCopy(t) {
   const dir = tempDir(t);
   for (const name of COPIED) cpSync(path.join(projectRoot, name), path.join(dir, name), { recursive: true });
+  // Dans une application déjà initialisée, on repart de l'état du template.
+  const { id } = JSON.parse(readFileSync(path.join(dir, 'app.config.json'), 'utf8'));
+  for (const name of IDENTIFIED) {
+    const file = path.join(dir, name);
+    writeFileSync(file, readFileSync(file, 'utf8').replaceAll(id, 'pwa-app-template'));
+  }
   symlinkSync(path.join(projectRoot, 'node_modules'), path.join(dir, 'node_modules'));
   const read = (name) => readFileSync(path.join(dir, name), 'utf8');
   const init = (...args) => run('node', ['scripts/init-app.mjs', ...args], { cwd: dir });

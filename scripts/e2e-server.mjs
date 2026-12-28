@@ -19,7 +19,7 @@ const children = [
     RUNTIME_PATH: path.join(dir, 'runtime'),
     ADMIN_PASSWORD: process.env.E2E_ADMIN_PASSWORD ?? 'e2e-initiale-phrase-42',
   }),
-  run('npx', ['vite', 'preview', 'frontend', '--port', '4173', '--strictPort'], {
+  run('node', ['node_modules/vite/bin/vite.js', 'preview', 'frontend', '--port', '4173', '--strictPort'], {
     BACKEND_URL: 'http://127.0.0.1:3100',
   }),
 ];

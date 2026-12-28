@@ -18,6 +18,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 STATUS_FILE="$RUNTIME_DIR/update-status.json"
 PREVIOUS_FILE="$RUNTIME_DIR/previous-release"
 SERVICES=(frontend backend)
+STABILITY_DELAY="${STABILITY_DELAY:-10}"
 FROM="" TO="" SWITCHED="" BACKUP=""
 
 # Les messages sont écrits par ce script : ni guillemet double, ni barre oblique inverse.
@@ -78,13 +79,25 @@ verify_signature() {
 
 running_revision() { docker compose exec -T backend printenv APP_REVISION 2> /dev/null | tr -d '\r' || true; }
 
-# Une version est en service quand les conteneurs exécutent la bonne révision ET que
-# l'application répond par le port publié. La réussite de Docker ne suffit pas.
+container_starts() {
+  local ids
+  mapfile -t ids < <(docker compose ps -q "${SERVICES[@]}")
+  docker inspect --format '{{.Id}} {{.RestartCount}} {{.State.StartedAt}}' "${ids[@]}"
+}
+
+# La réussite de Docker ne suffit pas. Une version est en service quand la bonne révision
+# tourne, qu'elle ne redémarre pas en boucle et qu'elle répond par le port publié.
 verify_release() {
-  local expected="$1" running bind port
+  local expected="$1" running starts bind port
   running="$(running_revision)"
   if [[ "$running" != "$expected" ]]; then
     warn "Révision en service : $running, attendue : $expected"
+    return 1
+  fi
+  starts="$(container_starts)" || return 1
+  sleep "$STABILITY_DELAY"
+  if [[ "$(container_starts)" != "$starts" ]]; then
+    warn "Un conteneur redémarre en boucle."
     return 1
   fi
   port="$(env_get APP_PORT 3000)"
@@ -99,7 +112,16 @@ return_to() {
   local revision="$1" backup="$2" before="" after=""
   git checkout --quiet "$revision" || return 1
   retag previous local
-  if [[ -n "$backup" && "$backup" != *-v1.tar.gz ]]; then
+  if [[ "$backup" == *-v1.tar.gz ]]; then
+    # La V1 reprend ses fichiers JSON. La base V2 de l'essai est mise de côté : sans cela, la
+    # prochaine migration l'utiliserait et ignorerait les comptes modifiés entre-temps.
+    docker compose stop backend || return 1
+    # shellcheck disable=SC2016 # Évalué dans le conteneur, pas ici.
+    docker compose run --rm --no-deps -T backend sh -ec '
+      if [ -f /data/app.db ]; then
+        dir="/data/essai-v2-$(date +%Y%m%d-%H%M%S)" && mkdir -m 700 "$dir" && mv /data/app.db* "$dir"/
+      fi' || return 1
+  elif [[ -n "$backup" ]]; then
     before="$(tar -xzOf "$backup" ./schema.txt 2>/dev/null)" || return 1
     docker compose stop backend || return 1
     after="$(schema_version)" || after="illisible"

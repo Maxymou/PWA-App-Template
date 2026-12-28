@@ -11,11 +11,12 @@ ARG APP_REVISION=dev
 ENV APP_REVISION=$APP_REVISION
 RUN npm run build --workspace frontend
 
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24
+FROM nginx:1.30.9-alpine3.24-slim
 COPY frontend/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY frontend/nginx/security-headers.conf /etc/nginx/security-headers.conf
 COPY --chmod=0755 frontend/nginx/trusted-proxy.sh /docker-entrypoint.d/30-trusted-proxy.sh
 COPY --from=build /app/frontend/dist /usr/share/nginx/html
+USER nginx
 EXPOSE 8080
 # Traverse Nginx et le backend : « sain » veut dire que l'application répond vraiment.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --start-interval=1s --retries=3 \

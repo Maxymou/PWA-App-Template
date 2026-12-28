@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Docker simulé pour les tests de scripts. L'état tient dans le dossier $FAKE_DOCKER_STATE.
 //   images : révision de chaque image    running : révision en service    db / schema : données
-// Une version du dépôt peut contenir les fichiers BROKEN_BUILD, BROKEN_START et SCHEMA.
+// Une version du dépôt peut contenir les fichiers BROKEN_BUILD, BROKEN_START, CRASH_LOOP et SCHEMA.
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -30,6 +30,10 @@ if (args[0] === 'tag') {
 }
 if (command.startsWith('image inspect')) finish('', images[args[2]] ? 0 : 1);
 if (command.startsWith('image prune')) finish();
+if (args[0] === 'inspect') {
+  // Un conteneur qui plante en boucle a une date de démarrage différente à chaque lecture.
+  finish(inRepo('CRASH_LOOP') ? `id ${process.hrtime.bigint()}\n` : 'id 0\n');
+}
 
 if (command.startsWith('compose ps')) {
   if (command.includes('--format json')) {

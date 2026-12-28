@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import sharp from 'sharp';
 import { describe, expect, test } from 'vitest';
+import { appIdentity } from '../src/config/app-identity.ts';
 import { startApp } from './helpers.ts';
 
 const png = (width = 300, height = 200) =>
@@ -18,10 +19,10 @@ describe('personnalisation', () => {
     expect((await app.client().get('/api/app-customization')).body.customization).toMatchObject({
       name: 'Papoto',
       primaryColor: '#123456',
-      shortName: 'PWA Template',
+      shortName: appIdentity.shortName,
     });
     const reset = await admin.post('/api/app-customization/reset');
-    expect(reset.body.customization.name).toBe('PWA App Template');
+    expect(reset.body.customization.name).toBe(appIdentity.name);
   });
 
   test('refuse les valeurs dangereuses', async () => {
