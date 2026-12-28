@@ -1,150 +1,46 @@
-# Sauvegarde et restauration des données utilisateurs
+# Sauvegarde et restauration
 
-Ce guide explique comment sauvegarder et restaurer les données utilisateurs persistantes du template `PWA App Template`.
-
-## Données concernées
-
-Le backend Express stocke par défaut les utilisateurs et les sessions applicatives dans le fichier JSON suivant :
-
-```txt
-/data/users.json
-```
-
-En Docker Compose, ce chemin est persistant grâce au volume nommé `user-data`. Le fichier contient des données sensibles : identifiants, hash de mots de passe, sessions et métadonnées de connexion. Il ne doit jamais être versionné ni partagé publiquement.
-
-## Identifier le volume Docker réel
-
-Le nom visible dans `docker-compose.yml` est `user-data`, mais Docker préfixe généralement le volume avec le nom du projet Compose. Pour identifier le volume réel :
+## Sauvegarder
 
 ```bash
-docker volume ls | grep user-data
+./scripts/backup.sh
 ```
 
-Vous pouvez aussi inspecter les volumes rattachés au conteneur backend :
+L'archive est créée dans `backups/`, sans interrompre l'application : la base (copie cohérente, même pendant des écritures), le logo et les icônes. Les `BACKUP_KEEP` plus récentes sont gardées (10 par défaut).
+
+L'archive contient des données personnelles et des empreintes de mots de passe : ses droits sont `600`, conservez-les.
+
+**Elle est sur le même disque que l'application.** Copiez-la ailleurs, et gardez aussi une copie de `.env`, qui n'est pas dans l'archive.
+
+Chaque nuit à 3 h, avec `crontab -e` :
+
+```cron
+0 3 * * * cd /opt/mon-app && ./scripts/backup.sh >> backups/cron.log 2>&1
+```
+
+`update.sh` et `restore.sh` font eux-mêmes une sauvegarde avant d'agir.
+
+## Restaurer
 
 ```bash
-docker compose ps backend
-docker inspect $(docker compose ps -q backend) --format '{{ json .Mounts }}'
+./scripts/restore.sh backups/<archive>.tar.gz
 ```
 
-## Sauvegarder le volume `user-data`
+Le script vérifie l'archive, sauvegarde l'état actuel, contrôle l'intégrité de la base, puis remplace les données. Si un contrôle échoue, les données actuelles restent en place. Les sessions reviennent à l'état de l'archive : une session révoquée depuis peut redevenir valable jusqu'à son expiration.
 
-1. Créez un dossier local pour les sauvegardes :
+## Reprise sur un nouveau serveur
+
+1. Clonez le dépôt, à la même version ou plus récente.
+2. Recopiez `.env`.
+3. `docker compose up -d --build --wait`
+4. `./scripts/restore.sh <archive>`
+
+Une archive plus **récente** que le code est refusée au démarrage : mettez d'abord le code à jour. Faites l'exercice de temps en temps, une sauvegarde jamais restaurée n'est pas une garantie.
+
+## Archive de la V1
+
+Une archive `…-v1.tar.gz` contient les fichiers bruts de la V1. `restore.sh` la refuse. Avec le code V1 en place et l'application arrêtée :
 
 ```bash
-mkdir -p backups
+docker compose run --rm --no-deps -T backend tar -C / -xzf - < backups/<archive>-v1.tar.gz
 ```
-
-2. Remplacez `<volume_user_data>` par le nom réel identifié précédemment, puis créez l'archive :
-
-```bash
-docker run --rm \
-  -v <volume_user_data>:/data:ro \
-  -v "$PWD/backups":/backup \
-  alpine sh -c 'cd /data && tar czf /backup/user-data-$(date +%Y%m%d-%H%M%S).tar.gz .'
-```
-
-3. Vérifiez que l'archive existe :
-
-```bash
-ls -lh backups/
-```
-
-## Restaurer le volume `user-data`
-
-> Attention : la restauration remplace les données utilisateurs courantes. Faites toujours une sauvegarde de l'état actuel avant de restaurer.
-
-1. Arrêtez les conteneurs applicatifs :
-
-```bash
-docker compose down
-```
-
-2. Conservez une copie de sécurité du volume actuel si possible :
-
-```bash
-mkdir -p backups
-
-docker run --rm \
-  -v <volume_user_data>:/data:ro \
-  -v "$PWD/backups":/backup \
-  alpine sh -c 'cd /data && tar czf /backup/user-data-before-restore-$(date +%Y%m%d-%H%M%S).tar.gz .'
-```
-
-3. Restaurez l'archive souhaitée dans le volume :
-
-```bash
-docker run --rm \
-  -v <volume_user_data>:/data \
-  -v "$PWD/backups":/backup \
-  alpine sh -c 'rm -rf /data/* && tar xzf /backup/<archive-user-data>.tar.gz -C /data'
-```
-
-4. Vérifiez les permissions et la présence du fichier :
-
-```bash
-docker run --rm -v <volume_user_data>:/data alpine sh -c 'ls -la /data && test -f /data/users.json'
-```
-
-5. Redémarrez l'application :
-
-```bash
-docker compose up -d
-```
-
-6. Vérifiez l'état de l'application puis connectez-vous avec un compte admin :
-
-```bash
-curl http://localhost:3000/health
-```
-
-## Méthode alternative pour une installation dans `/opt/PWA-App-Template`
-
-Si l'application est installée dans `/opt/PWA-App-Template`, placez-vous dans ce dossier pour utiliser le bon projet Compose et les bons fichiers `.env` :
-
-```bash
-cd /opt/PWA-App-Template
-mkdir -p backups
-
-docker compose down
-
-docker run --rm \
-  -v $(docker volume ls --format '{{.Name}}' | grep user-data | head -n 1):/data:ro \
-  -v /opt/PWA-App-Template/backups:/backup \
-  alpine sh -c 'cd /data && tar czf /backup/user-data-$(date +%Y%m%d-%H%M%S).tar.gz .'
-```
-
-Pour restaurer :
-
-```bash
-cd /opt/PWA-App-Template
-
-docker compose down
-
-docker run --rm \
-  -v $(docker volume ls --format '{{.Name}}' | grep user-data | head -n 1):/data \
-  -v /opt/PWA-App-Template/backups:/backup \
-  alpine sh -c 'rm -rf /data/* && tar xzf /backup/<archive-user-data>.tar.gz -C /data'
-
-docker compose up -d
-curl http://localhost:3000/health
-```
-
-Cette méthode est volontairement simple. Sur un serveur hébergeant plusieurs projets, préférez identifier explicitement le volume avec `docker volume ls | grep user-data` pour éviter de restaurer le mauvais volume.
-
-## Précautions avant restauration
-
-- Arrêter les conteneurs avec `docker compose down` pour éviter une écriture concurrente dans `/data/users.json`.
-- Garder une copie de l'ancien fichier ou de l'ancien volume avant toute restauration.
-- Vérifier que l'archive restaurée correspond à la bonne application et au bon environnement.
-- Vérifier les permissions et la présence de `/data/users.json` après extraction.
-- Ne jamais versionner les fichiers de données, `.env`, secrets, tokens, sauvegardes ou archives contenant des utilisateurs.
-
-## Vérification après restauration
-
-Après `docker compose up -d` :
-
-1. contrôler la santé de l'application avec `curl http://localhost:3000/health` ;
-2. ouvrir l'application dans le navigateur ;
-3. se connecter avec un compte admin connu ;
-4. vérifier la page `Paramètres → Gestion des utilisateurs` en mode admin.

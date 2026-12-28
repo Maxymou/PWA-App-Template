@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Mots de passe et jetons fictifs des tests"
+paths = ['^(backend/test|tests|e2e)/']

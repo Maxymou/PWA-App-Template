@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+// Docker simulé pour les tests de scripts. L'état tient dans le dossier $FAKE_DOCKER_STATE.
+//   images : révision de chaque image    running : révision en service    db / schema : données
+// Une version du dépôt peut contenir les fichiers BROKEN_BUILD, BROKEN_START, CRASH_LOOP et SCHEMA.
+const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const state = process.env.FAKE_DOCKER_STATE || process.env.HOME;
+const file = (name) => path.join(state, name);
+const get = (name) => (fs.existsSync(file(name)) ? fs.readFileSync(file(name), 'utf8') : '');
+const set = (name, value) => fs.writeFileSync(file(name), value);
+const images = JSON.parse(get('images') || '{}');
+const inRepo = (name) => fs.existsSync(name);
+const args = process.argv.slice(2);
+const command = args.join(' ');
+fs.appendFileSync(file('calls'), `${command}\n`);
+
+const image = (service) => `demo-${service}:local`;
+const finish = (output = '', code = 0) => {
+  process.stdout.write(output);
+  process.exit(code);
+};
+
+if (get('down')) finish('', 1);
+if (args[0] === 'tag') {
+  images[args[2]] = images[args[1]];
+  set('images', JSON.stringify(images));
+  finish();
+}
+if (command.startsWith('image inspect')) finish('', images[args[2]] ? 0 : 1);
+if (command.startsWith('image prune')) finish();
+if (args[0] === 'inspect') {
+  // Un conteneur qui plante en boucle a une date de démarrage différente à chaque lecture.
+  finish(inRepo('CRASH_LOOP') ? `id ${process.hrtime.bigint()}\n` : 'id 0\n');
+}
+
+if (command.startsWith('compose ps')) {
+  if (command.includes('--format json')) {
+    const line = (Service) => JSON.stringify({ Service, State: 'running', Health: 'healthy', Status: 'Up', Secret: 'x' });
+    finish(`${['frontend', 'backend', 'permissions'].map(line).join('\n')}\n`);
+  }
+  finish(get('running') ? 'id\n' : '');
+}
+if (command.startsWith('compose logs')) finish(`journal ADMIN_PASSWORD=${get('leak')}\n`);
+if (command.startsWith('compose build')) {
+  if (inRepo('BROKEN_BUILD')) finish('échec de construction\n', 1);
+  for (const service of ['frontend', 'backend']) images[image(service)] = process.env.APP_REVISION;
+  set('images', JSON.stringify(images));
+  finish();
+}
+if (command.startsWith('compose up')) {
+  set('running', images[image('backend')]);
+  if (inRepo('SCHEMA')) set('schema', fs.readFileSync('SCHEMA', 'utf8').trim());
+  finish('', inRepo('BROKEN_START') ? 1 : 0);
+}
+if (command.startsWith('compose stop') || command.startsWith('compose restart')) finish();
+if (command.includes('printenv APP_REVISION')) finish(get('running'), get('running') ? 0 : 1);
+if (command.includes('test -f src/cli.ts')) finish();
+if (command.endsWith('src/cli.ts schema')) finish(`${get('schema')}\n`);
+if (command.includes('cli.ts snapshot')) {
+  const dir = fs.mkdtempSync(file('snapshot-'));
+  fs.writeFileSync(path.join(dir, 'app.db'), get('db'));
+  fs.writeFileSync(path.join(dir, 'schema.txt'), `${get('schema')}\n`);
+  finish(execFileSync('tar', ['-C', dir, '-czf', '-', '.']));
+}
+if (command.includes('cli.ts verify')) {
+  const dir = fs.mkdtempSync(file('restore-'));
+  execFileSync('tar', ['-C', dir, '-xzf', '-'], { input: fs.readFileSync(0) });
+  const db = fs.readFileSync(path.join(dir, 'app.db'), 'utf8');
+  if (db.includes('corrompue')) finish('base illisible\n', 1);
+  set('db', db);
+  set('schema', fs.readFileSync(path.join(dir, 'schema.txt'), 'utf8').trim());
+  finish();
+}
+process.stderr.write(`docker simulé : commande inconnue « ${command} »\n`);
+process.exit(99);

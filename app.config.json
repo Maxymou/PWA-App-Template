@@ -1,0 +1,15 @@
+{
+  "id": "pwa-app-template",
+  "name": "PWA App Template",
+  "shortName": "PWA Template",
+  "description": "Socle PWA auto-hébergé pour créer de nouvelles applications.",
+  "welcomeText": "Votre socle est prêt. Ajoutez votre premier module métier pour commencer.",
+  "organizationName": "",
+  "supportEmail": "",
+  "websiteUrl": "",
+  "githubUrl": "",
+  "primaryColor": "#0f766e",
+  "defaultTheme": "system",
+  "locale": "fr",
+  "background": { "light": "#f6f7f6", "dark": "#111413" }
+}

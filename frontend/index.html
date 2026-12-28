@@ -1,20 +1,25 @@
 <!doctype html>
-<html lang="fr">
+<html lang="%APP_LOCALE%">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="%APP_TITLE%" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="description" content="%APP_DESCRIPTION%" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="%BACKGROUND_LIGHT%" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="theme-color" content="%THEME_COLOR%" />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/maskable-icon.svg" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="%APP_SHORT_NAME%" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="/branding/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/branding/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <title>%APP_TITLE%</title>
+    <title>%APP_NAME%</title>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <noscript>Cette application a besoin de JavaScript pour fonctionner.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

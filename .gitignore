@@ -1,0 +1,31 @@
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+host-api.env
+
+# Données d'exécution
+/runtime/
+/logs/
+/backups/
+/.data/
+*.db
+*.db-wal
+*.db-shm
+
+# Dépendances et builds
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# Tests
+test-results/
+playwright-report/
+
+# Système et éditeurs
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json

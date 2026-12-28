@@ -1,0 +1,338 @@
+/* Coque de l'application. Mobile d'abord, puis rail (tablette), puis barre latérale (ordinateur). */
+.shell {
+  min-height: 100dvh;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.brand span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logo {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(var(--topbar) + var(--safe-top));
+  padding: var(--safe-top) calc(var(--space-4) + var(--safe-right)) 0 calc(var(--space-4) + var(--safe-left));
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.sidebar {
+  display: none;
+}
+
+.shell > main {
+  min-width: 0;
+  padding: var(--space-5) calc(var(--space-4) + var(--safe-right))
+    calc(var(--tabbar) + var(--safe-bottom) + var(--space-5)) calc(var(--space-4) + var(--safe-left));
+}
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+.page-narrow {
+  max-width: 44rem;
+}
+
+.page-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.page-header p {
+  max-width: 40rem;
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control);
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color var(--duration),
+    color var(--duration);
+}
+
+.nav-link:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.nav-link.active {
+  background: var(--surface-hover);
+  color: var(--accent-text);
+}
+
+.nav-section > p {
+  padding: var(--space-4) var(--space-3) var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.nav-section:first-child > p {
+  padding-top: 0;
+}
+
+.tabbar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  display: flex;
+  height: calc(var(--tabbar) + var(--safe-bottom));
+  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.tabbar .nav-link {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  font-size: var(--text-sm);
+}
+
+.tabbar .nav-link:hover,
+.tabbar .nav-link.active {
+  background: transparent;
+}
+
+.offline-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 72rem;
+  margin: 0 auto var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+/* Menu utilisateur */
+.user-menu {
+  position: relative;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  border: 1px solid var(--border-control);
+  border-radius: 50%;
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.avatar:hover {
+  background: var(--surface-hover);
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 20;
+  display: grid;
+  width: 15rem;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.menu p {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.menu p span {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.menu a,
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control);
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.menu a:hover,
+.menu button:hover {
+  background: var(--surface-hover);
+}
+
+@media (max-width: 719px) {
+  .toasts {
+    bottom: calc(var(--tabbar) + var(--space-3) + var(--safe-bottom));
+  }
+}
+
+/* Tablette : rail d'icônes. */
+@media (min-width: 720px) {
+  .shell {
+    --rail: calc(76px + var(--safe-left));
+    display: grid;
+    grid-template: auto 1fr / var(--rail) minmax(0, 1fr);
+  }
+
+  .tabbar {
+    display: none;
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 0;
+    grid-row: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    height: 100dvh;
+    padding: calc(var(--space-3) + var(--safe-top)) var(--space-3) calc(var(--space-3) + var(--safe-bottom))
+      calc(var(--space-3) + var(--safe-left));
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .sidebar .brand {
+    justify-content: center;
+    min-height: 2rem;
+  }
+
+  .sidebar .brand span,
+  .sidebar .nav-section > p,
+  .sidebar .nav-link span,
+  .sidebar-toggle {
+    display: none;
+  }
+
+  .sidebar .nav-section {
+    display: grid;
+    gap: 2px;
+  }
+
+  .sidebar .nav-section + .nav-section {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border);
+  }
+
+  .sidebar .nav-link {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .topbar {
+    justify-content: flex-end;
+    padding-right: calc(var(--space-5) + var(--safe-right));
+  }
+
+  .topbar .brand {
+    display: none;
+  }
+
+  .shell > main {
+    padding: var(--space-6) calc(var(--space-5) + var(--safe-right)) calc(var(--space-7) + var(--safe-bottom))
+      var(--space-5);
+  }
+}
+
+/* Ordinateur : barre latérale complète, repliable en rail. */
+@media (min-width: 1080px) {
+  .sidebar-toggle {
+    display: inline-grid;
+    align-self: center;
+    margin-top: auto;
+  }
+
+  .shell:not(.shell-collapsed) {
+    --rail: calc(var(--sidebar) + var(--safe-left));
+
+    .sidebar .brand {
+      justify-content: flex-start;
+      padding-inline: var(--space-2);
+    }
+
+    .sidebar .brand span,
+    .sidebar .nav-link span,
+    .sidebar .nav-section > p {
+      display: block;
+    }
+
+    .sidebar .nav-section + .nav-section {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .sidebar .nav-link {
+      justify-content: flex-start;
+      padding-inline: var(--space-3);
+    }
+
+    .sidebar-toggle {
+      align-self: flex-start;
+    }
+  }
+}

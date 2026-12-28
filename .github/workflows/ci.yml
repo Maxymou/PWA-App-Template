@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # De nouvelles vulnérabilités apparaissent sans que le code change.
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "26.15.1"
+
+jobs:
+  quality:
+    name: Qualité et tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # La version des images Docker, puis la plus ancienne acceptée.
+        node: ["26.15.1", "22.22.2"]
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: "${{ matrix.node }}", cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test -w backend
+      - run: npm run test -w frontend
+      - run: npm run test:tools
+      - run: npm run build
+
+  e2e:
+    name: Tests de bout en bout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: playwright-report, path: playwright-report, retention-days: 7 }
+
+  docker:
+    name: Images, installation et scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      # La procédure documentée, telle qu'elle est exécutée sur un serveur.
+      - run: ./scripts/setup-env.sh --yes
+      - run: ./scripts/check-config.sh
+      - run: APP_REVISION="$GITHUB_SHA" docker compose up -d --build --wait
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Tests de bout en bout sur les conteneurs
+        run: |
+          E2E_ADMIN_PASSWORD="$(sed -n 's/^ADMIN_PASSWORD=//p' .env)"
+          echo "::add-mask::$E2E_ADMIN_PASSWORD"
+          export E2E_ADMIN_PASSWORD
+          npm run test:e2e
+        env:
+          E2E_BASE_URL: http://localhost:3000
+      - name: Sauvegarde puis restauration
+        run: ./scripts/restore.sh "$(./scripts/backup.sh)" --yes
+      # Bloque sur les failles critiques corrigeables ; affiche aussi les failles élevées.
+      - name: Vulnérabilités des images
+        run: |
+          scan() {
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
+              aquasec/trivy:0.77.0 image --quiet --ignore-unfixed "$@"
+          }
+          for image in $(docker compose config --images | sort -u); do
+            scan --severity HIGH,CRITICAL "$image"
+            scan --severity CRITICAL --exit-code 1 --format json --output /dev/null "$image"
+          done
+      - if: failure()
+        run: docker compose logs --no-color
+
+  security:
+    name: Dépendances, secrets et scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - name: Audit des dépendances
+        run: npm audit --audit-level=moderate
+      - name: Secrets dans tout l'historique
+        run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 git /repo --redact --no-banner
+      - name: ShellCheck
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo koalaman/shellcheck:v0.11.0 -x -P SCRIPTDIR \
+            scripts/backup.sh scripts/check-config.sh scripts/install-host-api.sh scripts/restore.sh \
+            scripts/setup-env.sh scripts/update.sh frontend/nginx/trusted-proxy.sh

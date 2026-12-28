@@ -1,0 +1,54 @@
+# Modèle installé par scripts/install-host-api.sh, qui remplace les valeurs @…@.
+[Unit]
+Description=Host API de @PROJECT@
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@USER@
+Group=@GROUP@
+SupplementaryGroups=docker
+WorkingDirectory=@WORKDIR@
+Environment=APP_WORKDIR=@WORKDIR@
+Environment=HOST_API_SOCKET=/run/@PROJECT@-host-api/host-api.sock
+Environment=HOME=/var/lib/@PROJECT@-host-api
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+EnvironmentFile=/etc/@PROJECT@-host-api.env
+ExecStart=@NODE@ @WORKDIR@/host-tools/host-api.mjs
+Restart=always
+RestartSec=3
+# À l'arrêt, une mise à jour en cours peut se terminer au lieu d'être coupée en deux.
+KillMode=process
+
+# Le dossier du socket garde le même inode : le conteneur y accède encore après un redémarrage.
+RuntimeDirectory=@PROJECT@-host-api
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+StateDirectory=@PROJECT@-host-api
+StateDirectoryMode=0700
+
+# L'accès à Docker équivaut à un accès root : ces limites réduisent la surface sans le supprimer.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=@WORKDIR@
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

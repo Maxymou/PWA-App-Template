@@ -1,0 +1,12 @@
+# Complément facultatif, activé par scripts/install-host-api.sh via COMPOSE_FILE dans .env.
+# Donne au backend l'accès au socket de la Host API, donc à la maintenance du serveur.
+services:
+  backend:
+    environment:
+      HOST_API_ENABLED: "true"
+      HOST_API_SOCKET: /run/host-api/host-api.sock
+      HOST_API_TOKEN: "${HOST_API_TOKEN:?manquant, relancez scripts/install-host-api.sh}"
+    group_add:
+      - "${HOST_API_GID:?manquant, relancez scripts/install-host-api.sh}"
+    volumes:
+      - "${HOST_API_DIR:?manquant, relancez scripts/install-host-api.sh}:/run/host-api:ro"
